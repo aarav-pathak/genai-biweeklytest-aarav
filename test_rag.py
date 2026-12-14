@@ -72,7 +72,7 @@ def run_checks() -> None:
         with patch("rag.get_collection", return_value=fake_col):
             resp = urllib.request.urlopen(f"http://127.0.0.1:{port}/")
             html = resp.read().decode("utf-8")
-            assert "NovaPay HR Manual" in html
+            assert "NovaPay" in html
             assert resp.headers.get("Access-Control-Allow-Origin") == "*"
             info = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{port}/api/info").read())
             assert info["chunks"] == 100 and len(info["questions"]) == 5

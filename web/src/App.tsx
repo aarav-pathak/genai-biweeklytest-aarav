@@ -153,7 +153,7 @@ export default function App() {
           <div className="grid h-7 w-7 shrink-0 place-items-center rounded-md border border-white/10 bg-[#19191b] text-[#ededed]">
             <BookOpen className="h-4 w-4" strokeWidth={1.5} />
           </div>
-          <span className="text-[15px] font-medium text-[#ededed]">NovaPay HR Manual</span>
+          <span className="text-[15px] font-medium text-[#ededed]">NovaPay Policy Filter</span>
         </div>
 
         <div className="hidden items-center gap-3 rounded-lg border border-white/[0.08] bg-[#141415] px-3 py-1.5 text-[12px] text-[#a1a1a6] tabular-nums md:flex">
@@ -188,7 +188,7 @@ export default function App() {
       <main className="relative min-h-0 flex-1">
         <AquariumPrompt
           dark
-          title="Ask the HR handbook"
+          title="NovaPay Policy Filter"
           placeholder="Ask about ESOP vesting, travel caps, or paternity leave"
           fish={26}
           suggestions={suggestions}
@@ -266,6 +266,11 @@ export default function App() {
           )}
         </AquariumPrompt>
       </main>
+
+      <footer className="flex h-9 shrink-0 items-center justify-between border-t border-white/[0.08] bg-[#0f0f10] px-4 text-[12px] text-[#85858b] sm:px-6">
+        <span>Made by Aarav</span>
+        <span>NovaPay Policy Filter</span>
+      </footer>
     </div>
   );
 }
