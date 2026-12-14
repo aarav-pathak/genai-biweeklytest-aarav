@@ -32,8 +32,8 @@ Retrieved chunks + Page/Chunk IDs
 - **Text Chunking (`chunk_pages` in `rag.py`)**: Normalizes whitespace and splits each page into overlapping chunks (`CHUNK_SIZE=1000`, `CHUNK_OVERLAP=200`), snapping boundaries to spaces to avoid splitting words. Each chunk receives a deterministic ID (`p{page}_c{idx}`).
 - **Embedding Generation (`embed_texts` in `rag.py`)**: Generates 384-dimensional dense embeddings via ChromaDB's local `DefaultEmbeddingFunction` (`all-MiniLM-L6-v2`).
 - **ChromaDB Persistence (`get_collection` in `rag.py`)**: Stores embeddings, documents, and `{page, chunk_id}` metadata in a local `chromadb.PersistentClient(path="chroma_db")` collection (`pdf_rag`, `hnsw:space: cosine`). Subsequent runs verify `source_pdf` metadata and reload existing vectors directly from disk without re-embedding.
-- **Strict Grounding & `answer(question: str) -> dict`**: Retrieves the top-3 matching chunks, instructs `gemini-3.5-flash-lite` (`google-genai` Interactions API, `temperature=0.0`) to answer using only retrieved excerpts, and returns `{"answer": "[not found]", "sources": []}` when the answer is absent from the PDF.
-- **Environment Variables**: Secrets (`GEMINI_API_KEY`) and `PDF_PATH` are stored in `.env` (ignored by git; see `.env.example`).
+- **Strict Grounding & `answer(question: str) -> dict`**: Retrieves the top-3 matching chunks, instructs `gemini-3.5-flash-lite` (`google-genai` Interactions API, `temperature=0.0`, with optional `GEMINI_API_KEY_BACKUP` and `OPENAI_API_KEY` `gpt-4o-mini` fallback) to answer using only retrieved excerpts, and returns `{"answer": "[not found]", "sources": []}` when the answer is absent from the PDF.
+- **Environment Variables**: Secrets (`GEMINI_API_KEY`, optional `GEMINI_API_KEY_BACKUP` / `OPENAI_API_KEY`) and `PDF_PATH` are stored in `.env` (ignored by git; see `.env.example`).
 
 ## Setup & Usage
 

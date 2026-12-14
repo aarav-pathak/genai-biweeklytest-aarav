@@ -1,7 +1,9 @@
 """Simple, grounded RAG pipeline over a single PDF using ChromaDB and Gemini."""
 
+import json
 import os
 from pathlib import Path
+import urllib.request
 
 import chromadb
 from chromadb.utils.embedding_functions import DefaultEmbeddingFunction
@@ -14,6 +16,7 @@ load_dotenv()
 CHROMA_DIR = os.getenv("CHROMA_DIR", "chroma_db")
 COLLECTION_NAME = os.getenv("COLLECTION_NAME", "pdf_rag")
 CHAT_MODEL = os.getenv("CHAT_MODEL", "gemini-3.5-flash-lite")
+OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
 CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", "1000"))
 CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", "200"))
 
@@ -32,11 +35,53 @@ _COLLECTION_CACHE = {}
 _EMBED_FN = None
 
 
-def _get_genai_client() -> genai.Client:
-    api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
-    if not api_key:
-        raise RuntimeError("Missing GEMINI_API_KEY in .env or environment variables.")
-    return genai.Client(api_key=api_key)
+def _generate_answer(prompt: str) -> str:
+    """Call Gemini (primary + backup key), falling back to OpenAI if configured."""
+    last_err = None
+    seen_keys = set()
+    for env_name in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GEMINI_API_KEY_BACKUP"):
+        key = os.getenv(env_name)
+        if not key or key in seen_keys:
+            continue
+        seen_keys.add(key)
+        try:
+            client = genai.Client(api_key=key)
+            resp = client.interactions.create(
+                model=CHAT_MODEL,
+                system_instruction=SYSTEM_PROMPT,
+                input=prompt,
+                generation_config={"temperature": 0.0},
+                store=False,
+            )
+            return (resp.output_text or "").strip()
+        except Exception as exc:
+            last_err = exc
+
+    openai_key = os.getenv("OPENAI_API_KEY")
+    if openai_key:
+        payload = json.dumps({
+            "model": OPENAI_MODEL,
+            "temperature": 0.0,
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": prompt},
+            ],
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            "https://api.openai.com/v1/chat/completions",
+            data=payload,
+            headers={
+                "Authorization": f"Bearer {openai_key}",
+                "Content-Type": "application/json",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        return (data["choices"][0]["message"]["content"] or "").strip()
+
+    if last_err:
+        raise last_err
+    raise RuntimeError("Missing GEMINI_API_KEY or OPENAI_API_KEY in .env or environment.")
 
 
 def _get_embed_fn() -> DefaultEmbeddingFunction:
@@ -190,16 +235,7 @@ def answer(question: str, top_k: int = 3) -> dict:
         + "\n\n---\n\n".join(context_blocks)
         + f"\n\nQuestion: {question.strip()}"
     )
-    genai_client = _get_genai_client()
-    response = genai_client.interactions.create(
-        model=CHAT_MODEL,
-        system_instruction=SYSTEM_PROMPT,
-        input=prompt,
-        generation_config={"temperature": 0.0},
-        store=False,
-    )
-
-    text = (response.output_text or "").strip()
+    text = _generate_answer(prompt)
     if not text or text.rstrip(".") == "[not found]":
         return {"answer": "[not found]", "sources": []}
 
