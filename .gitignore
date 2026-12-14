@@ -1,0 +1,13 @@
+.env
+.venv/
+chroma_db/
+__pycache__/
+*.pyc
+.DS_Store
+.codegraph/
+.projectmem/
+
+.projectmem/events.jsonl
+.projectmem/watch.pid
+.projectmem/watch.log
+.projectmem/structure.json
