@@ -44,10 +44,16 @@ pip install -r requirements.txt
 cp .env.example .env  # add your GEMINI_API_KEY
 ```
 
-Run all five assessment questions:
+Run all five assessment questions in CLI:
 
 ```bash
 python rag.py
+```
+
+Or start the web UI (`http://127.0.0.1:8000`):
+
+```bash
+python app.py
 ```
 
 Or import the required function in Python:

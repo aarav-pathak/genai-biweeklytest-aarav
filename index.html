@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NovaPay HR Manual — Grounded Reference</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f7f4ee;
+      --surface: #fdfbf7;
+      --raised: #efe9df;
+      --hairline: rgba(31, 27, 22, 0.1);
+      --text: #1f1b16;
+      --text-2: #5e554a;
+      --muted: #7b7266;
+      --accent: #1e4d3b;
+      --accent-hover: #173d2e;
+      --ok: #166534;
+      --ok-bg: rgba(22, 101, 52, 0.08);
+      --miss: #991b1b;
+      --miss-bg: rgba(153, 27, 27, 0.08);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      min-height: 100vh;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    .rail {
+      min-width: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--hairline);
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #fdfbf7;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      margin: 0 0 8px 0;
+    }
+
+    .corpus-card {
+      background: var(--bg);
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .corpus-file {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .corpus-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .prompt-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .prompt-btn {
+      width: 100%;
+      height: auto;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: var(--sans);
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--text-2);
+      cursor: pointer;
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr);
+      gap: 8px;
+      align-items: start;
+      transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease);
+    }
+
+    .prompt-btn:hover {
+      background: var(--raised);
+      color: var(--text);
+    }
+
+    .prompt-btn.active {
+      background: var(--raised);
+      border-color: var(--hairline);
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .prompt-num {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      padding-top: 1px;
+    }
+
+    .main {
+      min-width: 0;
+      padding: 28px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      max-width: 960px;
+      width: 100%;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .title {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 500;
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+    }
+
+    .subtitle {
+      margin: 6px 0 0 0;
+      font-size: 14px;
+      color: var(--text-2);
+    }
+
+    .composer {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    textarea {
+      flex: 1;
+      resize: vertical;
+      min-height: 52px;
+      max-height: 160px;
+      background: var(--bg);
+      border: 1px solid var(--hairline);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--text);
+      transition: border-color 140ms var(--ease), background-color 140ms var(--ease);
+    }
+
+    textarea:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+      background: var(--surface);
+    }
+
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    kbd {
+      font-family: var(--mono);
+      font-size: 11px;
+      background: var(--raised);
+      border: 1px solid var(--hairline);
+      border-radius: 4px;
+      padding: 2px 6px;
+      color: var(--text-2);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease);
+    }
+
+    .btn-primary,
+    .btn-secondary {
+      height: 36px;
+      padding: 0 16px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fdfbf7;
+      border: 1px solid transparent;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--raised);
+      color: var(--text);
+      border: 1px solid var(--hairline);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #e6dfd2;
+    }
+
+    .results {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .entry {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .entry-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .entry-q {
+      flex: 1;
+      min-width: 0;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text);
+      margin: 0;
+    }
+
+    .status {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .status-ok {
+      color: var(--ok);
+      background: var(--ok-bg);
+    }
+
+    .status-miss {
+      color: var(--miss);
+      background: var(--miss-bg);
+    }
+
+    .entry-a {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text);
+    }
+
+    .entry-a.miss-code {
+      font-family: var(--mono);
+      color: var(--miss);
+    }
+
+    .sources-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 4px;
+    }
+
+    .sources-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .source-tag {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-2);
+      background: var(--bg);
+      border: 1px solid var(--hairline);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .empty-state {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 14px;
+      padding: 24px;
+      color: var(--text-2);
+    }
+
+    .empty-state p {
+      margin: 0;
+    }
+
+    @media (max-width: 840px) {
+      .shell {
+        grid-template-columns: 1fr;
+      }
+      .rail {
+        border-right: none;
+        border-bottom: 1px solid var(--hairline);
+        padding: 20px 16px;
+      }
+      .main {
+        padding: 20px 16px;
+      }
+      .title {
+        font-size: 24px;
+      }
+      .actions {
+        flex-wrap: wrap;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .hint {
+        display: none;
+      }
+      .actions {
+        justify-content: flex-end;
+      }
+      .entry-head {
+        flex-wrap: wrap;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="rail">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">NovaPay HR Manual</div>
+          <div class="brand-sub">Policy reference assistant</div>
+        </div>
+      </div>
+
+      <div>
+        <p class="section-label">Indexed handbook</p>
+        <div class="corpus-card">
+          <div class="corpus-file" id="pdf-name">novapay_global_hr_manual_50p.pdf</div>
+          <div class="corpus-meta">
+            <span>Persisted store</span>
+            <span id="chunk-count">100 chunks</span>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <p class="section-label">Assessment questions</p>
+        <div class="prompt-list" id="prompt-list"></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="header">
+        <div>
+          <h1 class="title">HR policy lookup</h1>
+          <p class="subtitle">Answers are retrieved strictly from the persisted NovaPay employee handbook with page citations</p>
+        </div>
+      </header>
+
+      <section class="composer" aria-label="Question input">
+        <div class="input-row">
+          <textarea id="question" placeholder="Ask about ESOP vesting, travel caps, paternity leave, or benefits"></textarea>
+        </div>
+        <div class="actions">
+          <span class="hint">
+            <kbd>Enter</kbd> to submit, <kbd>Shift+Enter</kbd> for newline
+          </span>
+          <div class="btn-group">
+            <button type="button" class="btn-secondary" id="clear-btn">Clear</button>
+            <button type="button" class="btn-primary" id="ask-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+              </svg>
+              <span>Ask</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="results" id="results" aria-live="polite">
+        <div class="empty-state" id="empty-state">
+          <p>Select an assessment question from the left rail or enter a policy question above to retrieve a cited answer.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const FALLBACK_QUESTIONS = [
+      "What is the cliff period and total vesting schedule for Employee Stock Ownership Plans (ESOPs) granted to Band-3 engineers?",
+      "Which items are listed on the 4th-floor cafeteria lunch menu for this Friday?",
+      "What is the maximum daily hotel-lodging reimbursement limit, in USD, for employee business travel to Tier-1 international cities?",
+      "How many weeks of paid paternity leave are full-time employees entitled to, and within what period after the child's birth must the leave be taken?",
+      "What annual percentage rate (APR) is charged on NovaPay's consumer gold credit card?"
+    ];
+
+    const promptList = document.getElementById("prompt-list");
+    const questionEl = document.getElementById("question");
+    const askBtn = document.getElementById("ask-btn");
+    const clearBtn = document.getElementById("clear-btn");
+    const resultsEl = document.getElementById("results");
+
+    function renderPrompts(questions) {
+      promptList.innerHTML = "";
+      questions.forEach((q, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "prompt-btn";
+        btn.innerHTML = `<span class="prompt-num">Q${idx + 1}</span><span></span>`;
+        btn.lastElementChild.textContent = q;
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".prompt-btn").forEach((el) => el.classList.remove("active"));
+          btn.classList.add("active");
+          questionEl.value = q;
+          submitQuestion(q);
+        });
+        promptList.appendChild(btn);
+      });
+    }
+
+    function appendResult(question, payload) {
+      const empty = document.getElementById("empty-state");
+      if (empty) empty.remove();
+
+      const isMissing = payload.answer === "[not found]";
+      const card = document.createElement("article");
+      card.className = "entry";
+
+      const head = document.createElement("div");
+      head.className = "entry-head";
+
+      const qTitle = document.createElement("h2");
+      qTitle.className = "entry-q";
+      qTitle.textContent = question;
+
+      const badge = document.createElement("span");
+      badge.className = `status ${isMissing ? "status-miss" : "status-ok"}`;
+      badge.textContent = isMissing ? "[not found]" : "Grounded";
+
+      head.append(qTitle, badge);
+
+      const ans = document.createElement("p");
+      ans.className = isMissing ? "entry-a miss-code" : "entry-a";
+      ans.textContent = payload.answer;
+
+      card.append(head, ans);
+
+      const sources = Array.isArray(payload.sources) ? payload.sources : [];
+      if (sources.length > 0) {
+        const row = document.createElement("div");
+        row.className = "sources-row";
+        const label = document.createElement("span");
+        label.className = "sources-label";
+        label.textContent = "Sources";
+        row.appendChild(label);
+        sources.forEach((src) => {
+          const tag = document.createElement("span");
+          tag.className = "source-tag";
+          tag.textContent = src;
+          row.appendChild(tag);
+        });
+        card.appendChild(row);
+      }
+
+      resultsEl.prepend(card);
+    }
+
+    function appendError(question, message) {
+      const empty = document.getElementById("empty-state");
+      if (empty) empty.remove();
+      const card = document.createElement("article");
+      card.className = "entry";
+      card.innerHTML = `<div class="entry-head"><h2 class="entry-q"></h2><span class="status status-miss">Error</span></div><p class="entry-a miss-code"></p>`;
+      card.querySelector(".entry-q").textContent = question;
+      card.querySelector(".entry-a").textContent = message;
+      resultsEl.prepend(card);
+    }
+
+    async function submitQuestion(text) {
+      const q = (text ?? questionEl.value).trim();
+      if (!q) return;
+
+      askBtn.disabled = true;
+      askBtn.lastElementChild.textContent = "Searching";
+
+      try {
+        const res = await fetch("/api/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: q }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          appendError(q, data.error || `Request failed (${res.status})`);
+        } else {
+          appendResult(q, data);
+        }
+      } catch (err) {
+        appendError(q, err.message || "Network error");
+      } finally {
+        askBtn.disabled = false;
+        askBtn.lastElementChild.textContent = "Ask";
+      }
+    }
+
+    askBtn.addEventListener("click", () => submitQuestion());
+    clearBtn.addEventListener("click", () => {
+      questionEl.value = "";
+      document.querySelectorAll(".prompt-btn").forEach((el) => el.classList.remove("active"));
+      resultsEl.innerHTML = `<div class="empty-state" id="empty-state"><p>Select an assessment question from the left rail or enter a policy question above to retrieve a cited answer.</p></div>`;
+    });
+
+    questionEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        submitQuestion();
+      }
+    });
+
+    fetch("/api/info")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((info) => {
+        if (!info) {
+          renderPrompts(FALLBACK_QUESTIONS);
+          return;
+        }
+        document.getElementById("pdf-name").textContent = info.pdf;
+        document.getElementById("chunk-count").textContent = `${info.chunks} chunks`;
+        renderPrompts(info.questions || FALLBACK_QUESTIONS);
+      })
+      .catch(() => renderPrompts(FALLBACK_QUESTIONS));
+  </script>
+</body>
+</html>

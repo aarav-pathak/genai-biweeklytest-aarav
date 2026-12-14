@@ -3,8 +3,13 @@
 import json
 import os
 import tempfile
+import threading
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
 from unittest.mock import MagicMock, patch
 
+import app
 import rag
 
 
@@ -54,6 +59,33 @@ def run_checks() -> None:
         patch("rag.urllib.request.urlopen", return_value=fake_resp),
     ):
         assert rag._generate_answer("test") == "Fallback answer."
+
+    # Verify HTTP server serves index.html, /api/info, and /api/ask
+    fake_col = MagicMock()
+    fake_col.count.return_value = 100
+    fake_col.metadata = {"source_pdf": "novapay_global_hr_manual_50p.pdf"}
+    server = ThreadingHTTPServer(("127.0.0.1", 0), app.RagHandler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        with patch("rag.get_collection", return_value=fake_col):
+            html = urllib.request.urlopen(f"http://127.0.0.1:{port}/").read().decode("utf-8")
+            assert "NovaPay HR Manual" in html
+            info = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{port}/api/info").read())
+            assert info["chunks"] == 100 and len(info["questions"]) == 5
+
+        with patch("rag.answer", return_value={"answer": "$350 USD per night", "sources": ["Page 27 (p27_c0)"]}):
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/ask",
+                data=json.dumps({"question": "Hotel cap?"}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+            )
+            ans = json.loads(urllib.request.urlopen(req).read())
+            assert ans == {"answer": "$350 USD per night", "sources": ["Page 27 (p27_c0)"]}
+    finally:
+        server.shutdown()
+        server.server_close()
 
     print("All RAG checks passed.")
 
