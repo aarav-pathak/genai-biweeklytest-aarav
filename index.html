@@ -615,6 +615,25 @@
       resultsEl.prepend(card);
     }
 
+    const API_BASE =
+      window.location.port === "8000" ? "" : "http://127.0.0.1:8000";
+
+    async function readJsonSafe(res) {
+      const raw = await res.text();
+      if (!raw) {
+        throw new Error(
+          `Empty response (HTTP ${res.status}). Start the Python backend with: .venv/bin/python app.py`
+        );
+      }
+      try {
+        return JSON.parse(raw);
+      } catch {
+        throw new Error(
+          `Expected JSON from backend (HTTP ${res.status}). Start .venv/bin/python app.py on port 8000.`
+        );
+      }
+    }
+
     async function submitQuestion(text) {
       const q = (text ?? questionEl.value).trim();
       if (!q) return;
@@ -623,19 +642,19 @@
       askBtn.lastElementChild.textContent = "Searching";
 
       try {
-        const res = await fetch("/api/ask", {
+        const res = await fetch(`${API_BASE}/api/ask`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ question: q }),
         });
-        const data = await res.json();
+        const data = await readJsonSafe(res);
         if (!res.ok) {
           appendError(q, data.error || `Request failed (${res.status})`);
         } else {
           appendResult(q, data);
         }
       } catch (err) {
-        appendError(q, err.message || "Network error");
+        appendError(q, err.message || "Network error. Run .venv/bin/python app.py");
       } finally {
         askBtn.disabled = false;
         askBtn.lastElementChild.textContent = "Ask";
@@ -656,8 +675,8 @@
       }
     });
 
-    fetch("/api/info")
-      .then((r) => (r.ok ? r.json() : null))
+    fetch(`${API_BASE}/api/info`)
+      .then((r) => (r.ok ? readJsonSafe(r) : null))
       .then((info) => {
         if (!info) {
           renderPrompts(FALLBACK_QUESTIONS);

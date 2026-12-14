@@ -50,10 +50,19 @@ Run all five assessment questions in CLI:
 python rag.py
 ```
 
-Or start the web UI (`http://127.0.0.1:8000`):
+Or start the web UI (`http://127.0.0.1:8000` — serves `web/dist` React/TypeScript/Tailwind UI with `AquariumPrompt`, or falls back to `index.html`):
 
 ```bash
 python app.py
+```
+
+Frontend development (`web/` with Vite, React, TypeScript, Tailwind CSS, shadcn `src/components/ui/aquarium-prompt.tsx`):
+
+```bash
+cd web
+npm install
+npm run dev   # http://localhost:5173 (proxies /api to 127.0.0.1:8000)
+npm run build # builds web/dist/ served by app.py
 ```
 
 Or import the required function in Python:
