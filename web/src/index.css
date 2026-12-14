@@ -4,12 +4,19 @@
   :root {
     --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
   }
 
   body {
     margin: 0;
-    background-color: #f5f7fa;
-    color: #111827;
+    background-color: #0f0f10;
+    color: #ededed;
     font-family: var(--font-sans);
     font-size: 14px;
     line-height: 1.5;

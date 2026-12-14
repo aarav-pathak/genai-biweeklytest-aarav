@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type PointerEvent as RPointerEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type PointerEvent as RPointerEvent, type ReactNode } from "react";
 import { AnimatePresence, animate, motion, useInView, useMotionValue, useReducedMotion, type AnimationPlaybackControls, type MotionValue } from "framer-motion";
 
 // ---- aquarium-prompt.tsx ----
@@ -11,6 +11,12 @@ const ICON = {
   arrow_up: "<path fill=\"currentColor\" d=\"M27.988 50.137c1.22 0 2.11-.844 2.11-2.063V17.207l-.188-4.992l7.008 7.687l5.344 5.25c.375.375.937.563 1.476.563c1.172 0 2.04-.89 2.04-2.04c0-.562-.212-1.054-.657-1.523L29.56 6.566c-.446-.468-.985-.703-1.57-.703c-.563 0-1.102.235-1.548.703L10.88 22.152c-.445.47-.656.961-.656 1.524c0 1.148.867 2.039 2.015 2.039c.563 0 1.125-.188 1.5-.563l5.32-5.25l7.032-7.71l-.188 5.015v30.867c0 1.219.867 2.063 2.086 2.063\"/>",
 } as const;
 
+export type AquariumSuggestion = {
+  id: string;
+  label: string;
+  question: string;
+};
+
 export type AquariumPromptProps = {
   title?: string;
   placeholder?: string;
@@ -20,21 +26,27 @@ export type AquariumPromptProps = {
   fish?: number;
   /** Demo itself until someone touches it. Off by default. */
   autoplay?: boolean;
+  /** Deep nocturnal dark aquarium palette */
+  dark?: boolean;
+  /** Hover-to-preview, click-to-ask prompt pills */
+  suggestions?: AquariumSuggestion[];
+  /** Optional content rendered below the prompt inside the tank */
+  children?: ReactNode;
   className?: string;
 };
 
 // ─── The tank ──────────────────────────────────────────────────────────────────
-const PX = 4; // CSS pixels per tank pixel
+const PX = 4;
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => v / 16 - 0.5);
 
 type RGB = [number, number, number];
 type Species = { body: RGB; belly: RGB; fin: RGB; stripe?: RGB; len: number; tall: number; school: number; speed: number };
 const SPECIES: Species[] = [
-  { body: [255, 128, 34], belly: [255, 170, 80], fin: [214, 82, 16], stripe: [255, 255, 255], len: 13, tall: 0.5, school: 3, speed: 1 }, // clownfish
-  { body: [36, 92, 220], belly: [70, 140, 240], fin: [255, 214, 40], len: 14, tall: 0.55, school: 4, speed: 1.05 }, // blue tang
-  { body: [255, 214, 32], belly: [255, 236, 110], fin: [240, 180, 0], len: 10, tall: 0.62, school: 4, speed: 1.1 }, // yellow tang
-  { body: [170, 206, 228], belly: [222, 240, 250], fin: [120, 160, 190], len: 7, tall: 0.38, school: 10, speed: 1.35 }, // sardines
+  { body: [255, 128, 34], belly: [255, 170, 80], fin: [214, 82, 16], stripe: [255, 255, 255], len: 13, tall: 0.5, school: 3, speed: 1 },
+  { body: [36, 92, 220], belly: [70, 140, 240], fin: [255, 214, 40], len: 14, tall: 0.55, school: 4, speed: 1.05 },
+  { body: [255, 214, 32], belly: [255, 236, 110], fin: [240, 180, 0], len: 10, tall: 0.62, school: 4, speed: 1.1 },
+  { body: [170, 206, 228], belly: [222, 240, 250], fin: [120, 160, 190], len: 7, tall: 0.38, school: 10, speed: 1.35 },
 ];
 
 type Fish = { x: number; y: number; vx: number; vy: number; s: number; size: number; phase: number; dart: number; gone: number };
@@ -56,7 +68,6 @@ function spawnFish(n: number, W: number, H: number): Fish[] {
   return out;
 }
 
-/** paint one fish into the pixel buffer, sampled per pixel so a turning fish stays crisp */
 function paintFish(buf: Uint8ClampedArray, w: number, h: number, f: Fish, t: number) {
   const sp = SPECIES[f.s];
   const L = sp.len * f.size;
@@ -104,7 +115,17 @@ function paintFish(buf: Uint8ClampedArray, w: number, h: number, f: Fish, t: num
 
 const STOP = Symbol("stop");
 
-export function AquariumPrompt({ title = "What's on your mind?", placeholder = "Ask anything", onSubmit, fish: fishCount = 26, autoplay = false, className = "" }: AquariumPromptProps) {
+export function AquariumPrompt({
+  title = "What's on your mind?",
+  placeholder = "Ask anything",
+  onSubmit,
+  fish: fishCount = 26,
+  autoplay = false,
+  dark = true,
+  suggestions,
+  children,
+  className = "",
+}: AquariumPromptProps) {
   const reduced = !!useReducedMotion();
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -112,6 +133,7 @@ export function AquariumPrompt({ title = "What's on your mind?", placeholder = "
   const formRef = useRef<HTMLFormElement>(null);
   const sendRef = useRef<HTMLButtonElement>(null);
   const [text, setText] = useState("");
+  const [hovered, setHovered] = useState<AquariumSuggestion | null>(null);
   const [sent, setSent] = useState<{ id: number; text: string } | null>(null);
   const inView = useInView(rootRef, { amount: 0.15 });
   const inViewRef = useRef(inView);
@@ -318,14 +340,17 @@ export function AquariumPrompt({ title = "What's on your mind?", placeholder = "
           const rays = Math.max(0, Math.sin((x - y * 0.55) * 0.09 + t * 0.15)) ** 6 * (1 - gy) * 0.5;
           const dither = BAYER[(y & 3) * 4 + (x & 3)] * 0.09;
           const g = clamp(gy + dither);
-          const level = Math.round(g * 6) / 6;
-          let r = 168 - 120 * level;
-          let gg = 236 - 62 * level;
-          let b = 242 - 46 * level;
-          const glow = caustic * 0.22 + rays * 0.35;
-          r += (255 - r) * glow;
-          gg += (255 - gg) * glow;
-          b += (255 - b) * glow;
+          const level = Math.round(g * 7) / 7;
+          let r = dark ? 14 - 8 * level : 168 - 120 * level;
+          let gg = dark ? 44 - 26 * level : 236 - 62 * level;
+          let b = dark ? 62 - 34 * level : 242 - 46 * level;
+          const glow = caustic * (dark ? 0.14 : 0.22) + rays * (dark ? 0.18 : 0.35);
+          const targetR = dark ? 92 : 255;
+          const targetG = dark ? 185 : 255;
+          const targetB = dark ? 210 : 255;
+          r += (targetR - r) * glow;
+          gg += (targetG - gg) * glow;
+          b += (targetB - b) * glow;
           d[i] = r;
           d[i + 1] = gg;
           d[i + 2] = b;
@@ -338,10 +363,10 @@ export function AquariumPrompt({ title = "What's on your mind?", placeholder = "
           const i = (y * lw + x) * 4;
           const bump = Math.sin(x * 0.3) * 0.8 + Math.sin(x * 0.11) * 1.4;
           if (y < sandTop + 2 + bump) continue;
-          const shade = ((x * 7 + y * 13) % 5 === 0 ? 18 : 0) + (y - sandTop) * 3;
-          d[i] = 236 - shade;
-          d[i + 1] = 214 - shade;
-          d[i + 2] = 170 - shade;
+          const shade = ((x * 7 + y * 13) % 5 === 0 ? 10 : 0) + (y - sandTop) * 2;
+          d[i] = (dark ? 48 : 236) - shade;
+          d[i + 1] = (dark ? 44 : 214) - shade;
+          d[i + 2] = (dark ? 36 : 170) - shade;
         }
       for (let s = 0; s < lw; s += 11) {
         const base = s + ((s * 7) % 5);
@@ -351,10 +376,16 @@ export function AquariumPrompt({ title = "What's on your mind?", placeholder = "
           const y = sandTop - k + 2;
           if (x < 0 || x >= lw || y < 0) continue;
           const i = (y * lw + x) * 4;
-          const dark = k % 3 === 0;
-          d[i] = dark ? 34 : 52;
-          d[i + 1] = dark ? 130 : 160;
-          d[i + 2] = dark ? 96 : 110;
+          const odd = k % 3 === 0;
+          if (dark) {
+            d[i] = odd ? 16 : 24;
+            d[i + 1] = odd ? 68 : 92;
+            d[i + 2] = odd ? 54 : 68;
+          } else {
+            d[i] = odd ? 34 : 52;
+            d[i + 1] = odd ? 130 : 160;
+            d[i + 2] = odd ? 96 : 110;
+          }
         }
       }
       for (const b of w.bubbles) {
@@ -369,16 +400,16 @@ export function AquariumPrompt({ title = "What's on your mind?", placeholder = "
             if (r2 > b.r * b.r + 0.5) continue;
             const i = (y * lw + x) * 4;
             const rim = r2 >= b.r * b.r - 0.5 || b.r === 1;
-            const k = rim ? 0.75 : 0.25;
-            d[i] += (255 - d[i]) * k;
-            d[i + 1] += (255 - d[i + 1]) * k;
+            const k = (rim ? 0.65 : 0.2) * (dark ? 0.75 : 1);
+            d[i] += (220 - d[i]) * k;
+            d[i + 1] += (245 - d[i + 1]) * k;
             d[i + 2] += (255 - d[i + 2]) * k;
           }
       }
       for (const r of w.ripples) {
         const age = (now - r.t0) / 1000;
         const rad = (age * 140) / PX;
-        const a = 0.6 * (1 - age / 1.2);
+        const a = 0.5 * (1 - age / 1.2);
         const cx = r.x / PX;
         const cy = r.y / PX;
         const steps = Math.max(12, Math.round(rad * 6));
@@ -388,8 +419,8 @@ export function AquariumPrompt({ title = "What's on your mind?", placeholder = "
           const y = Math.round(cy + Math.sin(ang) * rad * 0.8);
           if (x < 0 || y < 0 || x >= lw || y >= lh) continue;
           const i = (y * lw + x) * 4;
-          d[i] += (255 - d[i]) * a;
-          d[i + 1] += (255 - d[i + 1]) * a;
+          d[i] += (210 - d[i]) * a;
+          d[i + 1] += (240 - d[i + 1]) * a;
           d[i + 2] += (255 - d[i + 2]) * a;
         }
       }
@@ -414,7 +445,7 @@ export function AquariumPrompt({ title = "What's on your mind?", placeholder = "
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, [fishCount, reduced]);
+  }, [dark, fishCount, reduced]);
 
   const local = (e: { clientX: number; clientY: number }) => {
     const b = rootRef.current!.getBoundingClientRect();
@@ -433,18 +464,26 @@ export function AquariumPrompt({ title = "What's on your mind?", placeholder = "
     world.current.ripples.push({ x: p.x, y: p.y, t0: performance.now() });
   };
 
+  const triggerSend = useCallback(
+    (raw: string) => {
+      const v = raw.trim();
+      if (!v) return;
+      const b = rootRef.current!.getBoundingClientRect();
+      const r = (sendRef.current ?? inputRef.current)!.getBoundingClientRect();
+      const fr = formRef.current!.getBoundingClientRect();
+      world.current.gulp = { x: (fr.left + fr.right) / 2 - b.left, y: r.top + r.height / 2 - b.top, t: performance.now() };
+      setSent({ id: Date.now(), text: v });
+      setText("");
+      onSubmit?.(v);
+    },
+    [onSubmit]
+  );
+
   const send = (e?: FormEvent) => {
     e?.preventDefault();
-    const v = text.trim();
-    if (!v) return;
-    const b = rootRef.current!.getBoundingClientRect();
-    const r = (sendRef.current ?? inputRef.current)!.getBoundingClientRect();
-    const fr = formRef.current!.getBoundingClientRect();
-    world.current.gulp = { x: (fr.left + fr.right) / 2 - b.left, y: r.top + r.height / 2 - b.top, t: performance.now() };
-    setSent({ id: Date.now(), text: v });
-    setText("");
-    onSubmit?.(v);
+    triggerSend(text);
   };
+
   useEffect(() => {
     if (!sent) return;
     const t = setTimeout(() => setSent(null), 2200);
@@ -547,41 +586,74 @@ export function AquariumPrompt({ title = "What's on your mind?", placeholder = "
     if (text) requestAnimationFrame(typed);
   }, [text, typed]);
 
+  const activePlaceholder = hovered ? hovered.question : placeholder;
+
   return (
     <div
       ref={rootRef}
       onPointerMove={onMove}
       onPointerLeave={onLeave}
       onPointerDown={onWaterDown}
-      className={`relative h-[440px] w-full max-w-[880px] select-none overflow-hidden rounded-[28px] bg-[#7fd3e3] shadow-[0_0_0_1px_rgba(0,0,0,.05),0_24px_48px_-28px_rgba(0,60,80,.55)] sm:h-[460px] ${className}`}
+      className={`relative h-[440px] w-full select-none overflow-hidden ${dark ? "bg-[#06131c]" : "bg-[#7fd3e3]"} ${className}`}
     >
       <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full [image-rendering:pixelated]" />
-      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-5">
-        <h3 id={labelId} className="m-0 text-center text-[clamp(26px,4.4vw,40px)] font-light tracking-[-0.03em] text-[#0b4757] [text-shadow:0_1px_0_rgba(255,255,255,.35)]">
+      <div
+        className={`pointer-events-none relative z-10 flex h-full w-full flex-col items-center px-4 py-6 sm:px-6 ${
+          children ? "justify-start pt-8 sm:pt-12" : "justify-center"
+        }`}
+      >
+        <h3
+          id={labelId}
+          className={`m-0 text-center text-[clamp(28px,4.2vw,44px)] font-normal tracking-[-0.025em] ${
+            dark
+              ? "text-[#ededed] [text-shadow:0_2px_12px_rgba(0,0,0,0.45)]"
+              : "text-[#0b4757] [text-shadow:0_1px_0_rgba(255,255,255,.35)]"
+          }`}
+        >
           {title}
         </h3>
         <form
           ref={formRef}
           onSubmit={send}
-          className="pointer-events-auto relative mt-6 flex w-full max-w-[560px] items-center gap-2 rounded-[22px] border border-white/60 bg-white/45 p-2 pl-5 shadow-[0_18px_40px_-20px_rgba(0,70,90,.55),inset_0_1px_0_rgba(255,255,255,.7)] backdrop-blur-xl"
+          className={`pointer-events-auto relative mt-6 flex w-full max-w-[680px] items-center gap-2 rounded-[20px] border p-2 pl-5 backdrop-blur-xl ${
+            dark
+              ? "border-white/15 bg-[#0b141a]/75 shadow-[0_20px_48px_-20px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.1)]"
+              : "border-white/60 bg-white/45 shadow-[0_18px_40px_-20px_rgba(0,70,90,.55),inset_0_1px_0_rgba(255,255,255,.7)]"
+          }`}
         >
           <input
             ref={inputRef}
             value={text}
             onChange={(e) => setText(e.target.value)}
             onClick={typed}
-            placeholder={placeholder}
+            placeholder={activePlaceholder}
             aria-labelledby={labelId}
-            className="h-11 min-w-0 flex-1 bg-transparent text-[16px] text-[#06303b] outline-none placeholder:text-[#2c6878]/70"
+            className={`h-11 min-w-0 flex-1 bg-transparent text-[15px] outline-none ${
+              dark
+                ? "text-[#ededed] placeholder:text-[#9cb2be]"
+                : "text-[#06303b] placeholder:text-[#2c6878]/70"
+            }`}
           />
           <motion.button
             ref={sendRef}
             type="submit"
             disabled={!text.trim()}
             aria-label="Send"
-            whileTap={{ scale: 0.9 }}
-            animate={{ backgroundColor: text.trim() ? "#0b4757" : "rgba(11,71,87,.25)" }}
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-white outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b4757]"
+            whileTap={{ scale: 0.92 }}
+            animate={{
+              backgroundColor: text.trim()
+                ? dark
+                  ? "#ededed"
+                  : "#0b4757"
+                : dark
+                  ? "rgba(237,237,237,0.16)"
+                  : "rgba(11,71,87,.25)",
+            }}
+            className={`grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full outline-none focus-visible:ring-2 ${
+              dark
+                ? "text-[#0b141a] focus-visible:ring-white/80"
+                : "text-white focus-visible:ring-white"
+            }`}
           >
             <svg viewBox="0 0 56 56" width={17} height={17} aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICON.arrow_up }} />
           </motion.button>
@@ -594,14 +666,48 @@ export function AquariumPrompt({ title = "What's on your mind?", placeholder = "
                 animate={{ y: -150, opacity: [0, 1, 1, 0], scale: [0.6, 1, 1, 1.15] }}
                 transition={{ duration: 2.1, ease: [0.3, 0.1, 0.4, 1], opacity: { times: [0, 0.12, 0.8, 1], duration: 2.1 } }}
                 style={{ x: "-50%" }}
-                className="pointer-events-none absolute left-1/2 top-0 max-w-[80%] truncate rounded-full border border-white/70 bg-white/40 px-4 py-1.5 text-[14px] text-[#06303b] shadow-[inset_0_1px_0_rgba(255,255,255,.8),0_8px_20px_-10px_rgba(0,0,0,.35)] backdrop-blur-md"
+                className={`pointer-events-none absolute left-1/2 top-0 max-w-[80%] truncate rounded-full border px-4 py-1.5 text-[14px] backdrop-blur-md ${
+                  dark
+                    ? "border-white/20 bg-[#14232c]/85 text-[#ededed]"
+                    : "border-white/70 bg-white/40 text-[#06303b]"
+                }`}
               >
                 {sent.text}
               </motion.div>
             )}
           </AnimatePresence>
         </form>
-        <p className="m-0 mt-3 text-[12.5px] text-[#0b4757]/70">Move through the water, or tap it.</p>
+
+        {suggestions && suggestions.length > 0 && (
+          <div className="pointer-events-auto mt-4 flex w-full max-w-[680px] flex-col items-center gap-2">
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {suggestions.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onMouseEnter={() => setHovered(item)}
+                  onMouseLeave={() => setHovered((cur) => (cur?.id === item.id ? null : cur))}
+                  onFocus={() => setHovered(item)}
+                  onBlur={() => setHovered((cur) => (cur?.id === item.id ? null : cur))}
+                  onClick={() => triggerSend(item.question)}
+                  className={`inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border px-3 text-[12px] font-medium transition-colors duration-150 ${
+                    hovered?.id === item.id
+                      ? "border-white/25 bg-[#1b2b34]/90 text-[#ededed]"
+                      : "border-white/10 bg-[#0b141a]/65 text-[#b8c7d0] hover:border-white/25 hover:text-[#ededed]"
+                  } backdrop-blur-md`}
+                >
+                  <span className="font-mono text-[11px] text-[#7fa4b5]">{item.id}</span>
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </div>
+            <p className="m-0 rounded-md bg-[#07131a]/75 px-2.5 py-0.5 text-center text-[12px] text-[#b8c7d0] backdrop-blur-sm">
+              {hovered ? "Click pill to ask this question" : "Hover a question to preview, click to ask"}
+            </p>
+          </div>
+        )}
+
+        {children}
       </div>
       <motion.span
         aria-hidden="true"
